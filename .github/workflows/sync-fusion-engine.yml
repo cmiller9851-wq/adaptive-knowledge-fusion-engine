@@ -1,20 +1,4 @@
 name: Fusion Engine Sync
-on:
-  schedule:
-    - cron: '0 0 * * *' # Runs every day at Midnight
-  workflow_dispatch: # Allows manual trigger
-jobs:
-  sync:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Update Fusion Data
-        run: |
-          python3 fusion_engine.py # The script we discussed
-      - name: Commit Fusion Snapshot
-        run: |
-          git config --global user.name "Fusion-Bot"
-          git config --global user.email "bot@quickprompt.solutions"
-          git add TRUST_ENGINE_SYNC.json
-          git commit -m "data: Automatic daily ingestion of SwervinCurvin narrative"
-          git push
+"on": {schedule: [{cron: "0 0 * * *"}], workflow_dispatch: null}
+permissions: {contents: write}
+jobs: {sync: {runs-on: ubuntu-latest, steps: [{uses: actions/checkout@v4}, {uses: actions/setup-python@v5, with: {python-version: "3.12"}}, {name: Install dependencies, run: "python -m pip install --upgrade pip && python -m pip install -r requirements.txt"}, {name: Validate manifests, run: python scripts/validate_manifests.py}, {name: Run unit tests, run: python -m unittest discover -s tests -v}, {name: Sync trust snapshot, if: github.event_name != 'pull_request', run: "python fusion_engine.py && git config user.name github-actions[bot] && git config user.email 41898282+github-actions[bot]@users.noreply.github.com && git add TRUST_ENGINE_SYNC.json && (git diff --cached --quiet || (git commit -m chore-sync-snapshot && git push))"}]}}
