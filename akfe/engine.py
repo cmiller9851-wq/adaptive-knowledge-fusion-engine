@@ -1,42 +1,17 @@
-from typing import List
-from .retrievers import BM25Retriever, FaissRetriever
+from typing import List,Optional
+from .retrievers import BM25Retriever,FaissRetriever
 from .fusion.bandit_weighting import ThompsonBandit
 from .models import DocumentResult
-
 class FusionEngine:
-    def __init__(self):
-        # initialise retrievers
-        self.bm25 = BM25Retriever()
-        self.faiss = FaissRetriever()
-        # bandit knows the two sources
-        self.bandit = ThompsonBandit(sources=["bm25", "faiss"])
-
-    def _retrieve(self, query: str) -> List[DocumentResult]:
-        bm25_hits = self.bm25.search(query, k=50)
-        faiss_hits = self.faiss.search(query, k=50)
-
-        # attach source label
-        for r in bm25_hits:
-            r.source = "bm25"
-        for r in faiss_hits:
-            r.source = "faiss"
-
-        return bm25_hits + faiss_hits
-
-    def query(self, query: str, top_k: int = 10) -> List[DocumentResult]:
-        candidates = self._retrieve(query)
-
-        # get current weight sample from bandit
-        weights = self.bandit.sample_weights()
-
-        # compute weighted score
-        for doc in candidates:
-            base = doc.score  # each retriever already gives a similarity score
-            doc.combined_score = base * weights.get(doc.source, 0.0)
-
-        # sort and cut
-        ranked = sorted(candidates, key=lambda d: d.combined_score, reverse=True)
-        top = ranked[:top_k]
-
-        # OPTIONAL: after user feedback you would call self.bandit.update(...)
-        return top
+    def __init__(self,documents=None,bm25=None,faiss=None,bandit=None,seed=None):
+        self.bm25=bm25 or BM25Retriever(documents); self.faiss=faiss or FaissRetriever(documents)
+        self.bandit=bandit or ThompsonBandit(sources=["bm25","faiss"],seed=seed)
+    def query(self,query:str,top_k:int=10)->List[DocumentResult]:
+        if not isinstance(query,str) or not query.strip(): raise ValueError("query required")
+        if not isinstance(top_k,int) or not 1<=top_k<=100: raise ValueError("top_k must be 1..100")
+        candidates=[]
+        for source,retriever in (("bm25",self.bm25),("faiss",self.faiss)):
+            for r in retriever.search(query,k=50): r.source=source; candidates.append(r)
+        weights=self.bandit.sample_weights()
+        for d in candidates: d.combined_score=d.score*weights.get(d.source,0.0)
+        return sorted(candidates,key=lambda d:d.combined_score,reverse=True)[:top_k]

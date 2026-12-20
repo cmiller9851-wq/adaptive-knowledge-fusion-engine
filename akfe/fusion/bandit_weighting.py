@@ -1,32 +1,13 @@
 import random
-from typing import Dict, List
-import numpy as np
-
+from typing import Dict,List,Optional
 class ThompsonBandit:
-    """
-    Simple Beta‑distributed Thompson Sampling bandit.
-    Each source has (α, β) parameters that model success/failure counts.
-    """
-    def __init__(self, sources: List[str]):
-        self.stats: Dict[str, Dict[str, int]] = {
-            src: {"alpha": 1, "beta": 1} for src in sources
-        }
-
-    def sample_weights(self) -> Dict[str, float]:
-        """Draw a sample from each Beta distribution and normalize."""
-        samples = {
-            src: random.betavariate(v["alpha"], v["beta"])
-            for src, v in self.stats.items()
-        }
-        total = sum(samples.values())
-        return {src: val / total for src, val in samples.items()}
-
-    def update(self, source: str, reward: bool):
-        """Reward = True (relevant) or False (non‑relevant)."""
-        if reward:
-            self.stats[source]["alpha"] += 1
-        else:
-            self.stats[source]["beta"] += 1
-
-    def get_params(self) -> Dict[str, Dict[str, int]]:
-        return self.stats
+    def __init__(self,sources:List[str],seed:Optional[int]=None):
+        if not sources or len(set(sources))!=len(sources): raise ValueError("unique sources required")
+        self.stats={s:{"alpha":1,"beta":1} for s in sources}; self._rng=random.Random(seed)
+    def sample_weights(self)->Dict[str,float]:
+        s={k:self._rng.betavariate(v["alpha"],v["beta"]) for k,v in self.stats.items()}; t=sum(s.values())
+        return {k:v/t for k,v in s.items()} if t>0 else {k:1/len(s) for k in s}
+    def update(self,source:str,reward:bool):
+        if source not in self.stats: raise KeyError(source)
+        self.stats[source]["alpha" if reward else "beta"]+=1
+    def get_params(self): return {k:dict(v) for k,v in self.stats.items()}
