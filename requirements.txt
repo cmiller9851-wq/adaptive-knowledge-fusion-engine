@@ -1,6 +1,10 @@
+fastapi>=0.110
+uvicorn>=0.29
+pydantic>=2
+requests>=2.32
 scrapy>=2.11
 beautifulsoup4
 lxml
-tiktoken   # for token-based chunking
+tiktoken
 sentence-transformers
 neo4j>=5.12.0

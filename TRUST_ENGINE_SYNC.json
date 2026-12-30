@@ -1,0 +1,13 @@
+{
+  "manifest_count": 5,
+  "manifests": [
+    "CRA_MANIFEST.json",
+    "MASTER_TRUST_MANIFEST.json",
+    "level_10_agentic_entity.json",
+    "manifest.json",
+    "settlements/global_settlement_1784741061.json"
+  ],
+  "settlement_verified": false,
+  "sha256": "9ebcdc410db71e52dc7893145881dc13aedfd7fce8b5b9dc4cb9f520a8169202",
+  "status": "STRUCTURAL_SNAPSHOT"
+}
